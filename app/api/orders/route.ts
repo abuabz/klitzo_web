@@ -46,22 +46,31 @@ export async function GET(request: NextRequest) {
         } else if (tab === 'abandoned-orders') {
           query.paymentMethod = 'Prepaid';
           query.status = { $in: ['pending', 'failed'] };
-        } else if (tab === 'orders' || tab === 'printed-orders' || tab === 'new-orders') {
+        } else if (tab === 'orders' || tab === 'printed-orders' || tab === 'new-orders' || tab === 'shipped-orders') {
           // Normal active orders (not cancelled, not abandoned prepaid)
           query.$and = [
             { status: { $nin: ['Cancelled', 'cancelled'] } },
-            { $or: [
+            {
+              $or: [
                 { paymentMethod: { $ne: 'Prepaid' } },
                 { status: { $nin: ['pending', 'failed'] } }
-            ]}
+              ]
+            }
           ];
 
-          const effectivePrintStatus = printStatus || (tab === 'printed-orders' ? 'printed' : tab === 'new-orders' ? 'new' : null);
+          const effectivePrintStatus = printStatus || (tab === 'printed-orders' ? 'printed' : tab === 'new-orders' ? 'new' : tab === 'shipped-orders' ? 'shipped' : null);
 
           if (effectivePrintStatus === 'new') {
             query.$and.push({ isPrinted: { $ne: true } });
           } else if (effectivePrintStatus === 'printed') {
             query.$and.push({ isPrinted: true });
+          } else if (effectivePrintStatus === 'shipped') {
+            query.$and.push({
+              $or: [
+                { status: { $in: ['shipping', 'Shipping'] } },
+                { trackingId: { $exists: true, $ne: "" } }
+              ]
+            });
           }
         }
 
@@ -78,18 +87,18 @@ export async function GET(request: NextRequest) {
 
           // If the search term is a valid ObjectId, allow exact searching by _id
           if (/^[0-9a-fA-F]{24}$/.test(search)) {
-             searchQueries.push({ _id: search });
+            searchQueries.push({ _id: search });
           } else {
-             // Allow partial matching on the _id string
-             searchQueries.push({ 
-               $expr: { 
-                 $regexMatch: { 
-                   input: { $toString: "$_id" }, 
-                   regex: search, 
-                   options: "i" 
-                 } 
-               } 
-             });
+            // Allow partial matching on the _id string
+            searchQueries.push({
+              $expr: {
+                $regexMatch: {
+                  input: { $toString: "$_id" },
+                  regex: search,
+                  options: "i"
+                }
+              }
+            });
           }
 
           if (query.$and) {
@@ -102,10 +111,12 @@ export async function GET(request: NextRequest) {
         const countsBaseQuery: any = {
           $and: [
             { status: { $nin: ['Cancelled', 'cancelled'] } },
-            { $or: [
+            {
+              $or: [
                 { paymentMethod: { $ne: 'Prepaid' } },
                 { status: { $nin: ['pending', 'failed'] } }
-            ]}
+              ]
+            }
           ]
         };
 
@@ -118,7 +129,7 @@ export async function GET(request: NextRequest) {
           countsBaseQuery.createdAt = { $gte: startDate, $lt: endDate };
         }
 
-        const [total, orders, newOrdersCount, printedOrdersCount] = await Promise.all([
+        const [total, orders, newOrdersCount, printedOrdersCount, shippedOrdersCount] = await Promise.all([
           Order.countDocuments(query),
           Order.find(query)
             .sort({ createdAt: -1 })
@@ -126,15 +137,23 @@ export async function GET(request: NextRequest) {
             .limit(limit),
           Order.countDocuments({ ...countsBaseQuery, isPrinted: { $ne: true } }),
           Order.countDocuments({ ...countsBaseQuery, isPrinted: true }),
+          Order.countDocuments({
+            ...countsBaseQuery,
+            $or: [
+              { status: { $in: ['shipping', 'Shipping'] } },
+              { trackingId: { $exists: true, $ne: "" } }
+            ]
+          }),
         ]);
 
-        return NextResponse.json({ 
-          orders, 
-          total, 
-          page, 
+        return NextResponse.json({
+          orders,
+          total,
+          page,
           totalPages: Math.ceil(total / limit) || 1,
           newOrdersCount,
-          printedOrdersCount
+          printedOrdersCount,
+          shippedOrdersCount
         });
       }
     }
@@ -166,9 +185,9 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const data = await request.json();
-    
+
     await connectDB();
-    
+
     let userId = null;
     if (data.user && data.user.email) {
       const user = await User.findOne({ email: data.user.email });
@@ -215,13 +234,13 @@ export async function PATCH(request: NextRequest) {
     if (customerCancel) {
       const order = await Order.findById(orderId);
       if (!order) return NextResponse.json({ error: "Order not found" }, { status: 404 });
-      
-      const isOwner = (customerEmail && order.userEmail === customerEmail) || 
-                      (customerMobile && order.userMobile === customerMobile) ||
-                      (customerMobile && order.shippingAddress?.phone === customerMobile);
-                      
+
+      const isOwner = (customerEmail && order.userEmail === customerEmail) ||
+        (customerMobile && order.userMobile === customerMobile) ||
+        (customerMobile && order.shippingAddress?.phone === customerMobile);
+
       if (!isOwner) return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
-      
+
       const currentStatus = order.status.toLowerCase();
       if (['pending', 'paid'].includes(currentStatus)) {
         order.status = "cancelled";
@@ -280,7 +299,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     const deletedOrder = await Order.findByIdAndDelete(id);
-    
+
     if (!deletedOrder) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }

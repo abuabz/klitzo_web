@@ -112,14 +112,14 @@ function PrintContent() {
             <div key={order._id} className="label-cell">
               <div className="border-2 border-black w-full h-full flex flex-col justify-between bg-white text-black font-sans box-border overflow-hidden">
                 {/* 1. Header: Logo & Barcode */}
-                <div className="flex items-center justify-between p-2 min-h-[72px]">
+                <div className="flex items-center justify-between p-2 min-h-[74px]">
                   <div className="flex items-center pl-1 shrink-0 mr-2">
-                    <img src="/klitzo-logo.png" alt="KLITZO" className="h-8 w-auto max-w-[110px] object-contain" />
+                    <img src="/klitzo-logo.png" alt="KLITZO" className="h-9 w-auto max-w-[115px] object-contain" />
                   </div>
                   {order.trackingId ? (
                     <div className="flex items-center justify-end overflow-hidden">
                       <div 
-                        dangerouslySetInnerHTML={{ __html: generateBarcodeSvg(order.trackingId, 50, 1.6) }}
+                        dangerouslySetInnerHTML={{ __html: generateBarcodeSvg(order.trackingId, 52, 1.6) }}
                         className="flex justify-end"
                       />
                     </div>

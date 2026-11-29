@@ -24,6 +24,7 @@ export default function MyOrdersPage() {
   const [trackingModalOrder, setTrackingModalOrder] = useState<any | null>(null)
   const [postalTrackingData, setPostalTrackingData] = useState<any | null>(null)
   const [loadingTracking, setLoadingTracking] = useState(false)
+  const [orderFilterTab, setOrderFilterTab] = useState<"all" | "shipped" | "pending" | "completed">("all")
   const router = useRouter()
 
   const handleOpenPostalTracking = async (order: any) => {
@@ -209,14 +210,152 @@ export default function MyOrdersPage() {
               </Link>
             </CardContent>
           </Card>
-        ) : (
-          <div className="space-y-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-slate-700">Recent Transactions</h2>
-              <span className="text-sm text-slate-500">{orders.length} Orders</span>
-            </div>
+        ) : (() => {
+          const isOrderShipped = (o: any) => {
+            const s = (o.status || '').toLowerCase();
+            return s === 'shipping' || Boolean(o.trackingId && !['completed', 'cancelled', 'failed'].includes(s));
+          };
 
-            {orders.map((order) => (
+          const isOrderPending = (o: any) => {
+            const s = (o.status || '').toLowerCase();
+            return (s === 'pending' || s === 'paid') && !isOrderShipped(o) && !['completed', 'cancelled', 'failed'].includes(s);
+          };
+
+          const isOrderCompleted = (o: any) => {
+            const s = (o.status || '').toLowerCase();
+            return s === 'completed';
+          };
+
+          const shippedOrders = orders.filter(isOrderShipped);
+          const pendingOrders = orders.filter(isOrderPending);
+          const completedOrders = orders.filter(isOrderCompleted);
+
+          const filteredOrders = orders.filter((order) => {
+            if (orderFilterTab === 'shipped') return isOrderShipped(order);
+            if (orderFilterTab === 'pending') return isOrderPending(order);
+            if (orderFilterTab === 'completed') return isOrderCompleted(order);
+            return true;
+          });
+
+          return (
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+                <div>
+                  <h2 className="text-xl font-bold text-slate-800">My Orders</h2>
+                  <p className="text-xs text-slate-500">Track and manage your recent purchases</p>
+                </div>
+
+                {/* Filter Tabs */}
+                <div className="flex items-center gap-1.5 p-1.5 bg-slate-200/70 rounded-2xl overflow-x-auto shrink-0 shadow-inner">
+                  <button
+                    type="button"
+                    onClick={() => setOrderFilterTab("all")}
+                    className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
+                      orderFilterTab === "all"
+                        ? "bg-white text-slate-900 shadow-sm"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    <ShoppingBag className="w-4 h-4 text-slate-500" />
+                    All Orders
+                    <span className={`text-[11px] px-2 py-0.5 rounded-full font-bold ${
+                      orderFilterTab === "all" ? "bg-slate-900 text-white" : "bg-slate-300 text-slate-700"
+                    }`}>
+                      {orders.length}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setOrderFilterTab("shipped")}
+                    className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
+                      orderFilterTab === "shipped"
+                        ? "bg-white text-blue-700 shadow-sm"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    <Truck className="w-4 h-4 text-blue-600" />
+                    Shipped
+                    <span className={`text-[11px] px-2 py-0.5 rounded-full font-bold ${
+                      orderFilterTab === "shipped" ? "bg-blue-100 text-blue-800" : "bg-slate-300 text-slate-700"
+                    }`}>
+                      {shippedOrders.length}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setOrderFilterTab("pending")}
+                    className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
+                      orderFilterTab === "pending"
+                        ? "bg-white text-amber-700 shadow-sm"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    <Package className="w-4 h-4 text-amber-600" />
+                    Pending
+                    <span className={`text-[11px] px-2 py-0.5 rounded-full font-bold ${
+                      orderFilterTab === "pending" ? "bg-amber-100 text-amber-800" : "bg-slate-300 text-slate-700"
+                    }`}>
+                      {pendingOrders.length}
+                    </span>
+                  </button>
+
+                  {completedOrders.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setOrderFilterTab("completed")}
+                      className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
+                        orderFilterTab === "completed"
+                          ? "bg-white text-emerald-700 shadow-sm"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      Completed
+                      <span className={`text-[11px] px-2 py-0.5 rounded-full font-bold ${
+                        orderFilterTab === "completed" ? "bg-emerald-100 text-emerald-800" : "bg-slate-300 text-slate-700"
+                      }`}>
+                        {completedOrders.length}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {filteredOrders.length === 0 ? (
+                <Card className="border border-slate-200/80 shadow-sm bg-white text-center py-12 rounded-2xl">
+                  <CardContent className="flex flex-col items-center">
+                    <div className="w-14 h-14 bg-slate-50 rounded-full flex items-center justify-center mb-3 text-slate-400">
+                      {orderFilterTab === 'shipped' ? (
+                        <Truck className="h-6 w-6 text-blue-500" />
+                      ) : orderFilterTab === 'pending' ? (
+                        <Package className="h-6 w-6 text-amber-500" />
+                      ) : (
+                        <ShoppingBag className="h-6 w-6 text-slate-400" />
+                      )}
+                    </div>
+                    <h3 className="text-base font-bold text-slate-800 mb-1">
+                      No {orderFilterTab === 'shipped' ? 'shipped' : orderFilterTab === 'pending' ? 'pending' : ''} orders found
+                    </h3>
+                    <p className="text-xs text-slate-500 mb-4 max-w-sm">
+                      {orderFilterTab === 'shipped'
+                        ? "You don't have any orders currently marked as shipped or in transit."
+                        : orderFilterTab === 'pending'
+                        ? "You don't have any pending orders waiting to be fulfilled."
+                        : "No orders found in this section."}
+                    </p>
+                    <Button
+                      variant="outline"
+                      onClick={() => setOrderFilterTab('all')}
+                      className="rounded-xl text-xs font-bold border-teal-500 text-teal-700 hover:bg-teal-50"
+                    >
+                      View All Orders ({orders.length})
+                    </Button>
+                  </CardContent>
+                </Card>
+              ) : (
+                filteredOrders.map((order) => (
               <Card key={order._id} className="border-0 shadow-lg hover:shadow-xl transition-shadow bg-white overflow-hidden group">
                 <CardContent className="p-0">
                   <div className="p-6">
@@ -470,9 +609,11 @@ export default function MyOrdersPage() {
                   </div>
                 </CardContent>
               </Card>
-            ))}
-          </div>
-        )}
+            ))
+          )}
+        </div>
+      );
+    })()}
       </div>
 
       {/* Post Office Level Live Tracking Modal */}

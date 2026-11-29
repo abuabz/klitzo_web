@@ -66,8 +66,8 @@ export default function AdminPage() {
   const [products, setProducts] = useState<any[]>([])
   const [users, setUsers] = useState<any[]>([])
   const [activeTab, setActiveTab] = useState("orders")
-  const [orderSubTab, setOrderSubTab] = useState<"new" | "printed" | "all">("new")
-  const [orderCounts, setOrderCounts] = useState<{ new: number; printed: number }>({ new: 0, printed: 0 })
+  const [orderSubTab, setOrderSubTab] = useState<"new" | "printed" | "shipped" | "all">("new")
+  const [orderCounts, setOrderCounts] = useState<{ new: number; printed: number; shipped: number }>({ new: 0, printed: 0, shipped: 0 })
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedMonth, setSelectedMonth] = useState("")
   const [page, setPage] = useState(1)
@@ -255,7 +255,11 @@ export default function AdminPage() {
         setOrders(data.orders)
         setTotalPages(data.totalPages || 1)
         if (typeof data.newOrdersCount === 'number' && typeof data.printedOrdersCount === 'number') {
-          setOrderCounts({ new: data.newOrdersCount, printed: data.printedOrdersCount })
+          setOrderCounts({ 
+            new: data.newOrdersCount, 
+            printed: data.printedOrdersCount,
+            shipped: data.shippedOrdersCount || 0
+          })
         }
       } else if (Array.isArray(data)) {
         setOrders(data)
@@ -816,6 +820,13 @@ export default function AdminPage() {
           <span className="text-[10px] font-bold">Printed</span>
         </button>
         <button 
+          onClick={() => { setActiveTab("orders"); setOrderSubTab("shipped"); }}
+          className={`flex flex-col items-center justify-center w-full py-2 rounded-xl transition-colors ${activeTab === 'orders' && orderSubTab === 'shipped' ? 'text-teal-600 bg-teal-50' : 'text-slate-400 hover:bg-slate-50'}`}
+        >
+          <Truck className="h-5 w-5 mb-1" />
+          <span className="text-[10px] font-bold">Shipped</span>
+        </button>
+        <button 
           onClick={() => setActiveTab("cancelled-orders")}
           className={`flex flex-col items-center justify-center w-full py-2 rounded-xl transition-colors ${activeTab === 'cancelled-orders' ? 'text-teal-600 bg-teal-50' : 'text-slate-400 hover:bg-slate-50'}`}
         >
@@ -894,6 +905,19 @@ export default function AdminPage() {
             )}
           </button>
           <button 
+            onClick={() => { setActiveTab("orders"); setOrderSubTab("shipped"); }}
+            className={`w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all duration-300 ${activeTab === 'orders' && orderSubTab === 'shipped' ? 'bg-teal-600 font-bold shadow-lg shadow-teal-900/20 text-white' : 'hover:bg-slate-800 text-slate-400 hover:text-white'}`}
+          >
+            <div className="flex items-center gap-3">
+              <Truck className="h-5 w-5 text-blue-400" /> Shipped Orders
+            </div>
+            {orderCounts.shipped > 0 && (
+              <span className={`text-xs px-2 py-0.5 rounded-full font-bold ${activeTab === 'orders' && orderSubTab === 'shipped' ? 'bg-white text-teal-800' : 'bg-slate-800 text-slate-300'}`}>
+                {orderCounts.shipped}
+              </span>
+            )}
+          </button>
+          <button 
             onClick={() => setActiveTab("cancelled-orders")}
             className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 ${activeTab === 'cancelled-orders' ? 'bg-teal-600 font-bold shadow-lg shadow-teal-900/20' : 'hover:bg-slate-800 text-slate-400 hover:text-white'}`}
           >
@@ -941,7 +965,7 @@ export default function AdminPage() {
           <div>
             <h1 className="text-3xl font-black text-slate-900 tracking-tight">
               {activeTab === 'orders' 
-                ? (orderSubTab === 'new' ? 'New Customer Orders' : orderSubTab === 'printed' ? 'Printed Orders' : 'All Customer Orders') 
+                ? (orderSubTab === 'new' ? 'New Customer Orders' : orderSubTab === 'printed' ? 'Printed Orders' : orderSubTab === 'shipped' ? 'Shipped Orders' : 'All Customer Orders') 
                 : activeTab === 'cancelled-orders' ? 'Cancelled Orders' 
                 : activeTab === 'abandoned-orders' ? 'Failed Prepaid Orders' 
                 : activeTab === 'products' ? 'Product Inventory' 
@@ -952,6 +976,8 @@ export default function AdminPage() {
                 ? 'Orders waiting to be printed and fulfilled'
                 : activeTab === 'orders' && orderSubTab === 'printed'
                 ? 'Orders with shipping labels already printed'
+                : activeTab === 'orders' && orderSubTab === 'shipped'
+                ? 'Orders marked as shipped or currently in transit'
                 : 'Manage your business operations and data'}
             </p>
           </div>
@@ -1075,6 +1101,22 @@ export default function AdminPage() {
                 </span>
               </button>
               <button
+                onClick={() => { setOrderSubTab("shipped"); setPage(1); }}
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+                  orderSubTab === 'shipped'
+                    ? 'bg-white text-teal-700 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Truck className="h-4 w-4 text-blue-600" />
+                Shipped Orders
+                <span className={`text-[11px] px-2 py-0.5 rounded-full font-bold ${
+                  orderSubTab === 'shipped' ? 'bg-teal-100 text-teal-800' : 'bg-slate-300 text-slate-700'
+                }`}>
+                  {orderCounts.shipped}
+                </span>
+              </button>
+              <button
                 onClick={() => { setOrderSubTab("all"); setPage(1); }}
                 className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all ${
                   orderSubTab === 'all'
@@ -1087,7 +1129,7 @@ export default function AdminPage() {
             </div>
 
             <div className="text-xs text-slate-500 font-medium">
-              Showing {orderSubTab === 'new' ? 'Unprinted New Orders' : orderSubTab === 'printed' ? 'Printed Orders' : 'All Orders'}
+              Showing {orderSubTab === 'new' ? 'Unprinted New Orders' : orderSubTab === 'printed' ? 'Printed Orders' : orderSubTab === 'shipped' ? 'Shipped Orders' : 'All Orders'}
             </div>
           </div>
         )}
@@ -1414,6 +1456,8 @@ export default function AdminPage() {
                                ? 'No new unprinted orders found'
                                : activeTab === 'orders' && orderSubTab === 'printed'
                                ? 'No printed orders found'
+                               : activeTab === 'orders' && orderSubTab === 'shipped'
+                               ? 'No shipped orders found'
                                : 'No orders found matching criteria'}
                            </p>
                          </div>
