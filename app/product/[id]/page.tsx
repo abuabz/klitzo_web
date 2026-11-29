@@ -32,6 +32,7 @@ export default function ProductPage() {
   const [selectedSuggestion, setSelectedSuggestion] = useState<any>(null)
   const [isLongDescExpanded, setIsLongDescExpanded] = useState(false)
   const [isShortDescExpanded, setIsShortDescExpanded] = useState(false)
+  const { addItem } = useCart()
 
   useEffect(() => {
     fetch('/api/products')
@@ -90,8 +91,6 @@ export default function ProductPage() {
   }
 
 
-  const { addItem } = useCart()
-
   const handlePurchase = () => {
     setShowPurchaseForm(true)
   }
@@ -133,7 +132,7 @@ export default function ProductPage() {
   })()
 
   return (
-    <div className="min-h-screen bg-white pb-20 lg:pb-0">
+    <div className="min-h-screen bg-white pb-24 lg:pb-0 overflow-x-hidden">
       <AuthModal
         isOpen={showAuthModal}
         onClose={() => setShowAuthModal(false)}
@@ -206,7 +205,7 @@ export default function ProductPage() {
                 </div>
               )}
 
-              <div className="flex gap-3">
+              <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
                 <Link href={`/product/${selectedSuggestion.id}`} className="flex-1">
                   <Button className="w-full bg-gradient-to-r from-teal-500 to-blue-600 hover:from-teal-600 hover:to-blue-700 text-white rounded-full font-bold">
                     View Full Product Details
@@ -215,7 +214,7 @@ export default function ProductPage() {
                 <Button
                   variant="outline"
                   onClick={() => setSelectedSuggestion(null)}
-                  className="rounded-full border-slate-200"
+                  className="rounded-full border-slate-200 w-full sm:w-auto"
                 >
                   Close
                 </Button>
@@ -226,8 +225,8 @@ export default function ProductPage() {
       )}
 
       {showPurchaseForm && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99] p-4" onClick={() => setShowPurchaseForm(false)}>
-          <div className="max-h-[90vh] overflow-y-auto w-full max-w-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99] p-2 sm:p-4" onClick={() => setShowPurchaseForm(false)}>
+          <div className="max-h-[92vh] overflow-y-auto w-full max-w-2xl" onClick={(e) => e.stopPropagation()}>
             <PurchaseForm
               product={{
                 id: product.id,
@@ -244,18 +243,18 @@ export default function ProductPage() {
       )}
 
       {/* Product Details Section */}
-      <section className="pt-24 sm:pt-28 lg:pt-32 pb-2 sm:pb-3 px-3 sm:px-4 bg-slate-50 border-b border-slate-100">
+      <section className="pt-28 sm:pt-32 lg:pt-36 pb-2.5 sm:pb-3 px-3 sm:px-4 bg-slate-50 border-b border-slate-100">
         <div className="max-w-6xl mx-auto">
-          <div className="flex items-center space-x-1.5 sm:space-x-2 text-xs sm:text-sm text-slate-600 truncate">
+          <div className="flex items-center space-x-1.5 sm:space-x-2 text-xs sm:text-sm text-slate-600 min-w-0 overflow-hidden">
             <Link href="/" className="hover:text-teal-600 transition-colors shrink-0">
               Home
             </Link>
-            <span>/</span>
+            <span className="shrink-0">/</span>
             <Link href="/products" className="hover:text-teal-600 transition-colors shrink-0">
               Products
             </Link>
-            <span>/</span>
-            <span className="text-slate-800 font-medium truncate">{product.name}</span>
+            <span className="shrink-0">/</span>
+            <span className="text-slate-800 font-medium truncate min-w-0">{product.name}</span>
           </div>
           <Link
             href="/products"
@@ -293,9 +292,9 @@ export default function ProductPage() {
                     || "/placeholder.svg";
 
                   return (
-                    <div className="flex flex-row gap-2.5 sm:gap-3 lg:flex-col lg:space-y-3">
-                      {/* Left: Big Main Image */}
-                      <div className="flex-1 h-56 sm:h-72 lg:h-auto lg:aspect-square bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden flex items-center justify-center p-2.5 sm:p-6">
+                    <div className="flex flex-col gap-2.5 sm:gap-3">
+                      {/* Main Image */}
+                      <div className="w-full aspect-square max-h-[340px] sm:max-h-[420px] lg:max-h-none bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden flex items-center justify-center p-3 sm:p-6">
                         <img
                           src={activeImageSrc}
                           alt={product.name}
@@ -303,9 +302,9 @@ export default function ProductPage() {
                         />
                       </div>
 
-                      {/* Right: List of Images (Thumbnails) - Only shown if more than one image */}
+                      {/* Thumbnails - Only shown if more than one image */}
                       {displayImages.length > 1 && (
-                        <div className="w-14 sm:w-16 lg:w-full flex flex-col lg:flex-row gap-2 lg:gap-3 overflow-y-auto lg:overflow-x-auto max-h-56 sm:max-h-72 lg:max-h-none scrollbar-hide shrink-0">
+                        <div className="w-full flex flex-row gap-2 sm:gap-3 overflow-x-auto pb-1 scrollbar-hide">
                           {displayImages.map((image: string, index: number) => (
                             <button
                               key={index}
@@ -418,23 +417,23 @@ export default function ProductPage() {
                 )}
 
                 <div className="space-y-3 pt-1">
-                  <div className="flex items-center gap-2.5 sm:gap-3">
-                    <div className="flex items-center border border-slate-300 rounded-xl bg-white overflow-hidden shadow-sm shrink-0">
+                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3">
+                    <div className="flex items-center border border-slate-300 rounded-xl bg-white overflow-hidden shadow-sm shrink-0 h-11 sm:h-12">
                       <button
                         type="button"
                         onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                        className="px-2.5 py-2 hover:bg-slate-100 transition-colors text-slate-700"
+                        className="px-2.5 sm:px-3 h-full hover:bg-slate-100 transition-colors text-slate-700"
                         aria-label="Decrease quantity"
                       >
                         <Minus className="h-3.5 w-3.5" />
                       </button>
-                      <span className="px-3 py-1 text-sm sm:text-base font-bold text-slate-800 min-w-[28px] text-center">
+                      <span className="px-2.5 sm:px-3 text-sm sm:text-base font-bold text-slate-800 min-w-[28px] text-center">
                         {quantity}
                       </span>
                       <button
                         type="button"
                         onClick={() => setQuantity(quantity + 1)}
-                        className="px-2.5 py-2 hover:bg-slate-100 transition-colors text-slate-700"
+                        className="px-2.5 sm:px-3 h-full hover:bg-slate-100 transition-colors text-slate-700"
                         aria-label="Increase quantity"
                       >
                         <Plus className="h-3.5 w-3.5" />
@@ -445,17 +444,16 @@ export default function ProductPage() {
                       type="button"
                       variant="outline"
                       onClick={handleAddToCart}
-                      className="border-2 border-teal-600 text-teal-700 hover:bg-teal-50 h-11 sm:h-12 font-bold px-3.5 sm:px-5 rounded-xl transition-all duration-300 flex items-center justify-center gap-1.5 cursor-pointer shadow-xs shrink-0"
+                      className="flex-1 sm:flex-none border-2 border-teal-600 text-teal-700 hover:bg-teal-50 h-11 sm:h-12 font-bold px-3.5 sm:px-5 rounded-xl transition-all duration-300 flex items-center justify-center gap-1.5 cursor-pointer shadow-xs shrink-0"
                     >
                       <ShoppingBag className="h-4 w-4 sm:h-5 sm:w-5" />
-                      <span className="hidden sm:inline">Add to Cart</span>
-                      <span className="sm:hidden">Add</span>
+                      <span>Add to Cart</span>
                     </Button>
 
                     <Button
                       onClick={handlePurchase}
                       size="lg"
-                      className="flex-1 bg-gradient-to-r from-teal-500 to-blue-600 hover:from-teal-600 hover:to-blue-700 text-white h-11 sm:h-12 text-sm sm:text-base font-bold rounded-xl shadow-md hover:shadow-lg transition-all duration-300 flex items-center justify-center gap-2"
+                      className="w-full sm:w-auto sm:flex-1 order-last sm:order-none bg-gradient-to-r from-teal-500 to-blue-600 hover:from-teal-600 hover:to-blue-700 text-white h-11 sm:h-12 text-sm sm:text-base font-bold rounded-xl shadow-md hover:shadow-lg transition-all duration-300 flex items-center justify-center gap-2"
                     >
                       <ShoppingCart className="h-4 w-4 sm:h-5 sm:w-5" />
                       <span>Buy Now &bull; ₹{(Number.parseFloat(String(selectedVariant?.price || product.price).replace(/[^\d.]/g, "")) * quantity).toFixed(0)}</span>
@@ -483,7 +481,7 @@ export default function ProductPage() {
                   </div>
 
                   {product.freeShipping && (
-                    <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2 text-xs">
                       <div className="flex items-center text-teal-800 bg-teal-50/80 p-2 rounded-lg">
                         <Truck className="h-4 w-4 mr-1.5 shrink-0 text-teal-600" />
                         <span className="font-semibold truncate">All India Free Delivery</span>
@@ -595,17 +593,17 @@ export default function ProductPage() {
 
       {/* Combo Individual Products Showcase Section */}
       {suggestedIndividualProducts.length > 0 && (
-        <section className="py-12 px-4 bg-gradient-to-b from-teal-50/40 via-white to-slate-50 border-y border-teal-100/60">
+        <section className="py-8 sm:py-12 px-3 sm:px-4 bg-gradient-to-b from-teal-50/40 via-white to-slate-50 border-y border-teal-100/60">
           <div className="max-w-6xl mx-auto">
-            <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
+            <div className="flex flex-col md:flex-row md:items-end justify-between mb-6 sm:mb-8 gap-4">
               <div>
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-100 text-teal-800 text-xs font-bold mb-2">
                   <Sparkles className="w-3.5 h-3.5" /> {isCombo ? "Products in this Combo" : "Suggested Products"}
                 </div>
-                <h2 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
+                <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
                   {isCombo ? "Prefer to Buy Individually?" : "Frequently Bought Together"}
                 </h2>
-                <p className="text-sm text-slate-600 mt-1">
+                <p className="text-xs sm:text-sm text-slate-600 mt-1">
                   {isCombo
                     ? "This combo brings together our best-selling individual care products. You can also explore and buy them individually."
                     : "Pair this product with these recommended items for the best cleaning experience."}
@@ -613,32 +611,32 @@ export default function ProductPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
               {suggestedIndividualProducts.map((item: any) => (
                 <Card
                   key={item.id}
                   className="overflow-hidden border border-slate-200/80 hover:border-teal-400 hover:shadow-xl transition-all duration-300 rounded-2xl bg-white flex flex-col sm:flex-row group"
                 >
-                  <div className="sm:w-48 bg-slate-50 p-6 flex items-center justify-center shrink-0 relative overflow-hidden">
+                  <div className="sm:w-44 md:w-48 bg-slate-50 p-4 sm:p-6 flex items-center justify-center shrink-0 relative overflow-hidden">
                     <img
                       src={item.images?.[0] || item.image || "/placeholder.svg"}
                       alt={item.name}
-                      className="max-h-40 max-w-full object-contain group-hover:scale-105 transition-transform duration-300"
+                      className="max-h-36 sm:max-h-40 max-w-full object-contain group-hover:scale-105 transition-transform duration-300"
                     />
                     <Badge className="absolute top-3 left-3 bg-slate-900/80 text-white text-[10px]">
                       {isCombo ? "Individual Product" : "Suggested Product"}
                     </Badge>
                   </div>
-                  <div className="p-6 flex-1 flex flex-col justify-between">
+                  <div className="p-4 sm:p-6 flex-1 flex flex-col justify-between min-w-0">
                     <div>
-                      <h3 className="text-lg font-bold text-slate-900 group-hover:text-teal-600 transition-colors">
+                      <h3 className="text-base sm:text-lg font-bold text-slate-900 group-hover:text-teal-600 transition-colors">
                         {item.name}
                       </h3>
                       <p className="text-xs text-slate-500 line-clamp-2 mt-1 mb-3">
                         {item.description}
                       </p>
-                      <div className="flex items-center gap-2 mb-4">
-                        <span className="text-xl font-black text-teal-600">
+                      <div className="flex flex-wrap items-center gap-2 mb-4">
+                        <span className="text-lg sm:text-xl font-black text-teal-600">
                           {String(item.price).includes('₹') ? item.price : `₹${item.price}`}
                         </span>
                         {item.originalPrice && (
@@ -657,7 +655,7 @@ export default function ProductPage() {
                         )}
                       </div>
                     </div>
-                    <div className="flex items-center gap-3 pt-3 border-t border-slate-100">
+                    <div className="flex flex-col min-[360px]:flex-row items-stretch min-[360px]:items-center gap-2.5 sm:gap-3 pt-3 border-t border-slate-100">
                       <Link href={`/product/${item.id}`} className="flex-1">
                         <Button
                           variant="outline"
@@ -681,13 +679,13 @@ export default function ProductPage() {
         </section>
       )}
 
-      <section className="py-8 md:py-12 px-4 bg-slate-50">
+      <section className="py-6 sm:py-8 md:py-12 px-3 sm:px-4 bg-slate-50">
         <div className="max-w-6xl mx-auto">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
-            <Card className="p-6">
-              <h3 className="text-2xl font-bold text-slate-800 mb-4">Product Description</h3>
-              <div className="mb-6">
-                <p className={`text-slate-600 leading-relaxed text-justify whitespace-pre-line ${!isLongDescExpanded ? "line-clamp-5" : ""}`}>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 md:gap-8">
+            <Card className="p-4 sm:p-6">
+              <h3 className="text-xl sm:text-2xl font-bold text-slate-800 mb-3 sm:mb-4">Product Description</h3>
+              <div className="mb-5 sm:mb-6">
+                <p className={`text-sm sm:text-base text-slate-600 leading-relaxed text-left sm:text-justify whitespace-pre-line ${!isLongDescExpanded ? "line-clamp-5" : ""}`}>
                   {product.longDescription || product.description}
                 </p>
                 {((product.longDescription || product.description) && ((product.longDescription || product.description).length > 200 || (product.longDescription || product.description).split('\n').length > 5)) && (
@@ -701,20 +699,20 @@ export default function ProductPage() {
                   </button>
                 )}
               </div>
-              <div className="space-y-3">
-                <h4 className="text-lg font-semibold text-slate-800">All Features:</h4>
+              <div className="space-y-2.5 sm:space-y-3">
+                <h4 className="text-base sm:text-lg font-semibold text-slate-800">All Features:</h4>
                 {(product.features || []).map((feature: string, index: number) => (
-                  <div key={index} className="flex items-start">
-                    <Sparkles className="h-5 w-5 text-teal-500 mr-3 mt-0.5 flex-shrink-0" />
+                  <div key={index} className="flex items-start text-sm sm:text-base">
+                    <Sparkles className="h-4 w-4 sm:h-5 sm:w-5 text-teal-500 mr-2.5 sm:mr-3 mt-0.5 flex-shrink-0" />
                     <span className="text-slate-700">{feature}</span>
                   </div>
                 ))}
               </div>
             </Card>
 
-            <Card className="p-6">
-              <h3 className="text-2xl font-bold text-slate-800 mb-4">Specifications</h3>
-              <div className="space-y-4">
+            <Card className="p-4 sm:p-6">
+              <h3 className="text-xl sm:text-2xl font-bold text-slate-800 mb-3 sm:mb-4">Specifications</h3>
+              <div className="space-y-3 sm:space-y-4">
                 {(() => {
                   const parseSpecs = (specs: any): Record<string, string> => {
                     if (!specs) return {};
@@ -745,21 +743,21 @@ export default function ProductPage() {
                   const entries = Object.entries(combinedSpecs);
 
                   if (entries.length === 0) {
-                    return <div className="text-slate-500 italic">No specifications available.</div>;
+                    return <div className="text-sm sm:text-base text-slate-500 italic">No specifications available.</div>;
                   }
 
                   return entries.map(([key, value]) => (
-                    <div key={key} className="flex justify-between py-2 border-b border-slate-200 last:border-b-0">
-                      <span className="font-medium text-slate-700">{key}:</span>
-                      <span className="text-teal-600">{String(value)}</span>
+                    <div key={key} className="flex justify-between items-start gap-3 py-2 border-b border-slate-200 last:border-b-0 text-sm sm:text-base">
+                      <span className="font-medium text-slate-700 shrink-0">{key}:</span>
+                      <span className="text-teal-600 text-right break-words min-w-0">{String(value)}</span>
                     </div>
                   ));
                 })()}
               </div>
             </Card>
-            <Card className="p-6">
-              <h3 className="text-2xl font-bold text-slate-800 mb-4">How to Use</h3>
-              <div className="space-y-2 text-slate-600">
+            <Card className="p-4 sm:p-6 md:col-span-2 lg:col-span-1">
+              <h3 className="text-xl sm:text-2xl font-bold text-slate-800 mb-3 sm:mb-4">How to Use</h3>
+              <div className="space-y-2 text-sm sm:text-base text-slate-600">
                 {product.howToUse && Array.isArray(product.howToUse) && product.howToUse.length > 0 ? (
                   <ol className="list-decimal pl-5 space-y-2">
                     {product.howToUse.map((step: string, index: number) => (
@@ -778,10 +776,10 @@ export default function ProductPage() {
             </Card>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 mt-6 md:mt-8">
-            <Card className="p-6">
-              <h3 className="text-2xl font-bold text-slate-800 mb-4">Safety & Usage Notes</h3>
-              <div className="space-y-2 text-slate-600">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 md:gap-8 mt-4 sm:mt-6 md:mt-8">
+            <Card className="p-4 sm:p-6">
+              <h3 className="text-xl sm:text-2xl font-bold text-slate-800 mb-3 sm:mb-4">Safety & Usage Notes</h3>
+              <div className="space-y-2 text-sm sm:text-base text-slate-600">
                 {product.safetyAndUsageNotes && Array.isArray(product.safetyAndUsageNotes) && product.safetyAndUsageNotes.length > 0 ? (
                   <ul className="list-disc pl-5 space-y-2">
                     {product.safetyAndUsageNotes.map((note: string, index: number) => (
@@ -799,9 +797,9 @@ export default function ProductPage() {
               </div>
             </Card>
 
-            <Card className="p-6">
-              <h3 className="text-2xl font-bold text-slate-800 mb-4">Application Guide</h3>
-              <div className="space-y-2 text-slate-600">
+            <Card className="p-4 sm:p-6">
+              <h3 className="text-xl sm:text-2xl font-bold text-slate-800 mb-3 sm:mb-4">Application Guide</h3>
+              <div className="space-y-2 text-sm sm:text-base text-slate-600">
                 {product.applicationGuide && Array.isArray(product.applicationGuide) && product.applicationGuide.length > 0 ? (
                   <ul className="list-none space-y-2">
                     {product.applicationGuide.map((item: string, index: number) => (
@@ -827,36 +825,36 @@ export default function ProductPage() {
       </section>
 
       {/* Mobile Sticky Bottom Action Bar */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-4 py-2.5 shadow-[0_-4px_25px_rgba(0,0,0,0.12)]">
-        <div className="max-w-md mx-auto flex items-center justify-between gap-3">
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-3 sm:px-4 py-2.5 shadow-[0_-4px_25px_rgba(0,0,0,0.12)]">
+        <div className="max-w-md mx-auto flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex flex-col min-w-0">
             <span className="text-[11px] font-semibold text-slate-500 truncate">
               {selectedVariant?.size ? `Size: ${selectedVariant.size}` : product.name}
             </span>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-lg font-black text-teal-600">
+            <div className="flex items-baseline gap-1.5 flex-wrap">
+              <span className="text-base sm:text-lg font-black text-teal-600">
                 ₹{(Number.parseFloat(String(selectedVariant?.price || product.price).replace(/[^\d.]/g, "")) * quantity).toFixed(2)}
               </span>
               {(selectedVariant?.originalPrice || product.originalPrice) && (
-                <span className="text-xs text-slate-400 line-through">
+                <span className="text-[11px] sm:text-xs text-slate-400 line-through">
                   ₹{selectedVariant?.originalPrice || product.originalPrice}
                 </span>
               )}
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <Button
               type="button"
               variant="outline"
               onClick={handleAddToCart}
-              className="border-2 border-teal-500 text-teal-700 hover:bg-teal-50 font-bold text-xs px-3 py-2 h-10 rounded-xl flex items-center gap-1 shrink-0"
+              className="border-2 border-teal-500 text-teal-700 hover:bg-teal-50 font-bold text-xs px-2.5 sm:px-3 py-2 h-10 rounded-xl flex items-center gap-1 shrink-0"
             >
               <ShoppingBag className="h-4 w-4" />
               <span>Add</span>
             </Button>
             <Button
               onClick={handlePurchase}
-              className="bg-gradient-to-r from-teal-500 to-blue-600 hover:from-teal-600 hover:to-blue-700 text-white font-bold text-xs sm:text-sm px-4 py-2.5 h-10 rounded-xl shadow-md flex items-center gap-1.5 shrink-0"
+              className="bg-gradient-to-r from-teal-500 to-blue-600 hover:from-teal-600 hover:to-blue-700 text-white font-bold text-xs sm:text-sm px-3.5 sm:px-4 py-2.5 h-10 rounded-xl shadow-md flex items-center gap-1.5 shrink-0"
             >
               <ShoppingCart className="h-4 w-4" />
               <span>Buy Now</span>

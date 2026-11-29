@@ -214,7 +214,7 @@ export default function PurchaseForm({ product, items, quantity = 1, initialCash
       setIsSuccess(true);
       if (onSuccess) onSuccess();
       if (onClose) onClose();
-      router.push("/my-orders");
+      router.push(data.order?._id ? `/payment-success?orderId=${data.order._id}` : "/payment-success");
     } catch (error) {
       console.error(error);
       toast.error("Failed to process order. Please try again.");
