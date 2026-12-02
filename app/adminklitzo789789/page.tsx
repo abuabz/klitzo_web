@@ -71,6 +71,9 @@ export default function AdminPage() {
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedMonth, setSelectedMonth] = useState("")
   const [page, setPage] = useState(1)
+  const [rowsPerPage, setRowsPerPage] = useState(20)
+  const [rowsPerPageInput, setRowsPerPageInput] = useState("20")
+  const [isCustomRowsPerPage, setIsCustomRowsPerPage] = useState(false)
   const [totalPages, setTotalPages] = useState(1)
   const [orderToCancel, setOrderToCancel] = useState<string | null>(null)
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null)
@@ -241,7 +244,8 @@ export default function AdminPage() {
     currentTab = activeTab, 
     currentSearch = searchQuery, 
     currentMonth = selectedMonth,
-    currentSubTab = orderSubTab
+    currentSubTab = orderSubTab,
+    currentLimit = rowsPerPage
   ) => {
     const user = JSON.parse(localStorage.getItem("user") || "{}")
     if (!user.isAdmin || !user.email) return
@@ -249,7 +253,7 @@ export default function AdminPage() {
     try {
       setLoading(true)
       const printStatusParam = currentTab === 'orders' ? `&printStatus=${currentSubTab}` : ''
-      const res = await fetch(`/api/orders?all=true&email=${user.email}&page=${currentPage}&limit=20&tab=${currentTab}${printStatusParam}&search=${encodeURIComponent(currentSearch)}&month=${currentMonth}`)
+      const res = await fetch(`/api/orders?all=true&email=${user.email}&page=${currentPage}&limit=${currentLimit}&tab=${currentTab}${printStatusParam}&search=${encodeURIComponent(currentSearch)}&month=${currentMonth}`)
       const data = await res.json()
       if (data.orders) {
         setOrders(data.orders)
@@ -275,10 +279,10 @@ export default function AdminPage() {
   useEffect(() => {
     if (!isAdmin) return;
     const timer = setTimeout(() => {
-      fetchOrders(page, activeTab, searchQuery, selectedMonth, orderSubTab);
+      fetchOrders(page, activeTab, searchQuery, selectedMonth, orderSubTab, rowsPerPage);
     }, 500);
     return () => clearTimeout(timer);
-  }, [page, activeTab, searchQuery, selectedMonth, isAdmin, orderSubTab]);
+  }, [page, rowsPerPage, activeTab, searchQuery, selectedMonth, isAdmin, orderSubTab]);
 
   useEffect(() => {
     setPage(1);
@@ -1467,9 +1471,63 @@ export default function AdminPage() {
                 </TableBody>
               </Table>
             </CardContent>
-            {totalPages > 1 && (
-              <div className="p-4 border-t border-slate-100 flex items-center justify-between bg-slate-50/50">
-                <span className="text-sm text-slate-500 font-medium">Page {page} of {totalPages}</span>
+            {(displayedOrders.length > 0 || totalPages > 1) && (
+              <div className="p-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4 bg-slate-50/50">
+                <div className="flex items-center gap-3">
+                  <span className="text-sm text-slate-500 font-medium">Page {page} of {totalPages}</span>
+                  <div className="flex items-center gap-2 text-sm text-slate-500">
+                    <span>Rows per page:</span>
+                    <select
+                      value={isCustomRowsPerPage ? "custom" : String(rowsPerPage)}
+                      onChange={(e) => {
+                        if (e.target.value === "custom") {
+                          setIsCustomRowsPerPage(true)
+                          setRowsPerPageInput(String(rowsPerPage))
+                        } else {
+                          const val = Number(e.target.value)
+                          setIsCustomRowsPerPage(false)
+                          setRowsPerPage(val)
+                          setRowsPerPageInput(String(val))
+                          setPage(1)
+                        }
+                      }}
+                      className="h-8 px-2 rounded-md border border-slate-200 bg-white text-slate-700 font-medium outline-none focus:ring-2 focus:ring-teal-500/20 cursor-pointer"
+                    >
+                      {[20, 30, 40, 50].map((size) => (
+                        <option key={size} value={size}>{size}</option>
+                      ))}
+                      <option value="custom">Custom</option>
+                    </select>
+                    {isCustomRowsPerPage && (
+                      <Input
+                        type="number"
+                        min={1}
+                        max={1000}
+                        placeholder="Rows"
+                        value={rowsPerPageInput}
+                        onChange={(e) => {
+                          const val = e.target.value
+                          setRowsPerPageInput(val)
+                          const num = parseInt(val, 10)
+                          if (!isNaN(num) && num >= 1) {
+                            setRowsPerPage(Math.min(1000, num))
+                            setPage(1)
+                          }
+                        }}
+                        onBlur={() => {
+                          const num = parseInt(rowsPerPageInput, 10)
+                          if (isNaN(num) || num < 1) {
+                            setRowsPerPageInput(String(rowsPerPage))
+                          } else {
+                            const clamped = Math.min(1000, num)
+                            setRowsPerPageInput(String(clamped))
+                          }
+                        }}
+                        className="h-8 w-20 px-2 rounded-md border border-slate-200 bg-white text-slate-700 font-medium text-center"
+                      />
+                    )}
+                  </div>
+                </div>
                 <div className="flex gap-2">
                   <Button 
                     variant="outline" 
