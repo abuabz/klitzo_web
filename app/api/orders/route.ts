@@ -63,7 +63,15 @@ export async function GET(request: NextRequest) {
           if (effectivePrintStatus === 'new') {
             query.$and.push({ isPrinted: { $ne: true } });
           } else if (effectivePrintStatus === 'printed') {
-            query.$and.push({ isPrinted: true });
+            query.$and.push({
+              isPrinted: true,
+              status: { $nin: ['shipping', 'Shipping'] },
+              $or: [
+                { trackingId: { $exists: false } },
+                { trackingId: "" },
+                { trackingId: null }
+              ]
+            });
           } else if (effectivePrintStatus === 'shipped') {
             query.$and.push({
               $or: [
@@ -136,7 +144,16 @@ export async function GET(request: NextRequest) {
             .skip((page - 1) * limit)
             .limit(limit),
           Order.countDocuments({ ...countsBaseQuery, isPrinted: { $ne: true } }),
-          Order.countDocuments({ ...countsBaseQuery, isPrinted: true }),
+          Order.countDocuments({
+            ...countsBaseQuery,
+            isPrinted: true,
+            status: { $nin: ['shipping', 'Shipping'] },
+            $or: [
+              { trackingId: { $exists: false } },
+              { trackingId: "" },
+              { trackingId: null }
+            ]
+          }),
           Order.countDocuments({
             ...countsBaseQuery,
             $or: [
